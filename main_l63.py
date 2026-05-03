@@ -6,6 +6,7 @@ import sys; sys.path.insert(0, '../')
 import numpy as np, os
 import matplotlib.pyplot as plt
 import torch
+from types import SimpleNamespace
 from train import train
 import dataset as ds
 import dyn
@@ -15,7 +16,7 @@ import net
 class conf_gral:
     exp_dir   = './dat'  # directorio donde se guardan los datos salidos del experimento
     sexp   = 'l63'          # nombre del experimento
-    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    device = 'cpu'#'cuda' if torch.cuda.is_available() else 'cpu'
     
 class conf_dat:
     seed = 3              #  semilla para los experiemntos
@@ -32,7 +33,7 @@ class conf_dat:
 class conf_train:
     loss    = torch.nn.MSELoss()       # funcion de perdida
     learning_rate = 1.e-3
-    n_epochs = 50          
+    n_epochs = 200
     lvalidation = True         # Validation/early stopping
     freq_epoch = 1             # Frequency of validation
     patience = 20              # Number of epochs before stopping
@@ -58,7 +59,7 @@ param_dat=utils.obj2dict(conf_dat)
     ds.create_dataloaders(**param_dat,**param_gral,
                           dat_type=['train','val','test'])
 
-
+ress = []
 for nn_type in nn_types:
     # Neural net
     NN = getattr(net, nn_type)
@@ -69,27 +70,49 @@ for nn_type in nn_types:
 
     x, y = next(iter(loader_test))
 
-    rmse=metrica(x,y,best_net,tlead=np.arange(1,100))
+    rmse1,rmse2=utils.metrica(x,y,best_net,max_tlead=100)
+    tray,tray_tr = utils.examples(x,y,best_net,[0,1000],max_tlead=100)
 
-    rmses.append(rmse)
-    loss_ts.append(loss_t)
-    loss_vs.append(loss_v)
-    nets.append(best_net)
-    
+    collect = SimpleNamespace(
+        net=best_net,
+        loss=(loss_t, loss_v),
+        rmse=(rmse1, rmse2),
+        tray=(tray, tray_tr)
+    )
+    ress.append(collect)
 
+# Grafico funcion de perdida de entrenamiento y de validacion
 plt.figure(figsize=(6,4))
-for loss_t,loss_v in zip(loss_ts,loss_vs):
-    plt.plot(range(len(loss_t)),loss_t,color='C0')
-    plt.plot(range(len(loss_v)),loss_v,color='C1')
+for res in ress:
+    plt.semilogy(range(len(res.loss[0])),res.loss[0],color='C0')
+    plt.semilogy(range(len(res.loss[1])),res.loss[1],color='C1')
 plt.xlabel('Epoch');
 plt.ylabel('Loss');
-plt.savefig(conf_gral.exp_dir+f'fig/loss_{conf_gral.sexp}.png')
+plt.savefig(conf_gral.exp_dir+f'/fig/loss_{conf_gral.sexp}.png')
 
 
+# Grafico error en funcion del lead time
+fig, ax = plt.subplots(2, 1, figsize=(12, 10))
+for res in ress:
+    ax[0].plot(range(len(res.rmse[0])),res.rmse[0],color='C0')
+    ax[1].plot(range(len(res.rmse[0])),res.rmse[1],color='C1')
+ax[0].set_xlabel('Lead Time')
+ax[0].set_ylabel('RMSE')
+ax[1].set_xlabel('Lead Time')
+ax[1].set_ylabel('RMSE')
+plt.tight_layout()
+plt.savefig(conf_gral.exp_dir+f'/fig/rmse_leadtime_{conf_gral.sexp}.png')
 
-plt.figure(figsize=(6,4))
-plt.plot(range(len(loss_t)),loss_t,color='C0')
-plt.plot(range(len(loss_v)),loss_v,color='C1')
-plt.xlabel('Epoch');
-plt.ylabel('Loss');
-plt.savefig(conf_gral.exp_dir+f'fig/loss_{conf_gral.sexp}.png')
+# Grafica de dos ejemplos de predicciones
+fig, ax = plt.subplots(2, 1, figsize=(12, 10))
+for res in ress:
+    ax[0].plot(range(res.tray[0].shape[1]),res.tray[0][0,:,0],color='C0')
+    ax[0].plot(range(res.tray[0].shape[1]),res.tray[1][0,:,0],color='C1')
+    ax[1].plot(range(res.tray[0].shape[1]),res.tray[0][1,:,0],color='C0')
+    ax[1].plot(range(res.tray[0].shape[1]),res.tray[1][1,:,0],color='C1')
+ax[0].set_xlabel('Time')
+ax[0].set_ylabel('x')
+ax[1].set_xlabel('Time')
+ax[1].set_ylabel('x')
+plt.tight_layout()
+plt.savefig(conf_gral.exp_dir+f'/fig/preds_{conf_gral.sexp}.png')

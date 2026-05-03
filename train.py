@@ -60,6 +60,7 @@ def train(Net,train_loader,val_loader,conf,exp_dir='./tmp',sexp='tt',device='cpu
                 loss_v[i_epoch]=val_loss/(i_batch+1)
                 print('cost val: ',loss_v[i_epoch])
                 if loss_v[i_epoch] < best_mse:
+                    print('Min val',i_epoch)
                     best_mse = loss_v[i_epoch]
                     tolerate_iter = 0
                     best_net = copy.deepcopy(Net)

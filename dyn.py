@@ -64,7 +64,7 @@ class M: # parent dynamical model class
                 
             np.savez(dat_fname,x=x)
 
-            self.jseed+=1
+            self.jseed+=1 # do not repeat the seed 
         else:
             data = np.load(dat_fname)
             x  = data['x']
