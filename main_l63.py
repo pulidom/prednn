@@ -33,13 +33,13 @@ class conf_dat:
 class conf_train:
     loss    = torch.nn.MSELoss()       # funcion de perdida
     learning_rate = 1.e-3
-    n_epochs = 200
+    n_epochs = 50
     lvalidation = True         # Validation/early stopping
     freq_epoch = 1             # Frequency of validation
     patience = 20              # Number of epochs before stopping
     lsave   = False             # Save model
 
-nn_types = ['MLP']                      #  tipo de NN: 'MLP','GRU','LSTM'
+nn_types = ['ResBilinearNet']                      #  tipo de NN: 'MLP','GRU','LSTM'
 class conf_net:
     n_hidden = 16
     n_input = len(conf_dat.var_in)

@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+import numpy as np
 
 class MLP(torch.nn.Module):
     def __init__(self, n_input=1, n_hidden=16, n_output=1, act_fn=nn.ReLU):
@@ -110,8 +111,7 @@ class ResBilinearNet(nn.Module):
     """ 
     def __init__(self, n_input=1, n_hidden=None, n_output=1, act_fn=None):
         super(ResBilinearNet, self).__init__()
-        self.blm = bilinn(input_dim, output_dim)
-        self.to(device)
+        self.blm = Bilinn(n_input, n_output)
 
     def forward(self, x):
         # s_{t+1} = s_t + f_theta(s_t)
