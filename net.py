@@ -17,6 +17,20 @@ class MLP(torch.nn.Module):
         # El forward estándar para entrenamiento a un paso: x_t -> x_{t+1}
         return self.model(x)
     
+class Bilinn(nn.Module):
+    " Combine a bilinear with a linear transformation "
+    def __init__(self,n_input=1, n_hidden=16, n_output=1, act_fn=nn.ReLU):
+        super().__init__()
+        self.lm1 = nn.Bilinear(n_input,n_input,n_output,bias=False)
+        self.lm2 = nn.Linear(n_input,n_output,bias=False)
+        # initialization of the weigths
+        nn.init.xavier_uniform_(self.lm1.weight)
+        nn.init.xavier_uniform_(self.lm2.weight)
+
+    def forward(self, X):
+        out = self.lm1(X,X) + self.lm2(X)
+        return out
+    
 
 class Regressive(nn.Module):
     def __init__(self, model_base):
